@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Flash & Flair">
+<title>✨ Flash & Flair Photo Booth</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --gold: #F5C842; --hot-pink: #FF3D7F; --deep: #0D0D1A; --mid: #1A1A2E;
+  --surface: #22223A; --glass: rgba(255,255,255,0.07); --glass-border: rgba(255,255,255,0.13);
+  --text: #F0EDFF; --muted: #9B9BB5;
+}
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+body { background:var(--deep); font-family:'DM Sans',sans-serif; color:var(--text);
+  height:100dvh; overflow:hidden; user-select:none; }
+
+/* ── SCREENS ── */
+.screen { position:absolute; inset:0; display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  transition:opacity .35s, transform .35s; }
+.screen.hidden { opacity:0; pointer-events:none; transform:scale(.97); }
+
+/* ══════════════ ATTRACT / TAP TO START ══════════════ */
+#attract {
+  background: radial-gradient(ellipse 100% 80% at 50% 40%, #3a0d6e 0%, #0D0D1A 70%);
+  cursor:pointer; overflow:hidden; gap:0;
+}
+#attract-bg-particles { position:absolute; inset:0; pointer-events:none; }
+#attract-content {
+  position:relative; z-index:2; display:flex; flex-direction:column;
+  align-items:center; gap:28px; padding:40px 32px; text-align:center;
+}
+.attract-logo { font-size:72px; animation:float 3s ease-in-out infinite; }
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+.attract-title {
+  font-family:'Playfair Display',serif; font-size:clamp(38px,10vw,64px);
+  line-height:1.05; letter-spacing:-1px;
+}
+.attract-title em { color:var(--gold); font-style:italic; display:block; }
+.attract-tap {
+  margin-top:12px; border:2px solid rgba(255,255,255,.3);
+  border-radius:100px; padding:18px 52px;
+  font-size:20px; font-weight:700; letter-spacing:2px; text-transform:uppercase;
+  animation:pulse-tap 2s ease-in-out infinite;
+  background:rgba(255,255,255,.06); backdrop-filter:blur(8px);
+}
+@keyframes pulse-tap { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.7;transform:scale(.97)} }
+.attract-sub { color:var(--muted); font-size:15px; max-width:280px; line-height:1.6; }
+.attract-pills { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:4px; }
+.attract-pill {
+  background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.15);
+  border-radius:100px; padding:6px 14px; font-size:12px; color:var(--muted);
+}
+
+/* ══════════════ WELCOME / SETUP ══════════════ */
+#welcome {
+  background:radial-gradient(ellipse 80% 60% at 50% 30%, #2a1060 0%, var(--deep) 70%);
+  gap:0; overflow-y:auto; padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,20px);
+  justify-content:flex-start;
+}
+#welcome-inner {
+  display:flex; flex-direction:column; align-items:center; gap:22px;
+  padding:48px 32px 40px; width:100%; max-width:500px; text-align:center;
+}
+.logo-mark {
+  width:80px; height:80px; background:linear-gradient(135deg,var(--hot-pink),var(--gold));
+  border-radius:24px; display:flex; align-items:center; justify-content:center;
+  font-size:40px; box-shadow:0 0 50px rgba(255,61,127,.5);
+  animation:pulse-logo 3s ease-in-out infinite;
+}
+@keyframes pulse-logo { 0%,100%{box-shadow:0 0 50px rgba(255,61,127,.45)} 50%{box-shadow:0 0 90px rgba(255,61,127,.7)} }
+.welcome-title { font-family:'Playfair Display',serif; font-size:clamp(30px,7vw,48px); line-height:1.1; }
+.welcome-title em { color:var(--gold); font-style:italic; }
+.setup-section { width:100%; background:var(--glass); border:1px solid var(--glass-border);
+  border-radius:16px; padding:18px; text-align:left; }
+.setup-section h3 { font-size:13px; text-transform:uppercase; letter-spacing:1.5px;
+  color:var(--muted); margin-bottom:12px; }
+.setup-input {
+  width:100%; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.15);
+  color:white; font-size:15px; padding:12px 14px; border-radius:10px;
+  font-family:'DM Sans',sans-serif; outline:none;
+}
+.setup-input:focus { border-color:var(--hot-pink); }
+.setup-input::placeholder { color:rgba(255,255,255,.3); }
+.setup-row { display:flex; gap:8px; align-items:center; margin-bottom:10px; }
+.setup-row:last-child { margin-bottom:0; }
+.setup-label { flex:1; font-size:14px; color:var(--muted); }
+.setup-toggle {
+  width:48px; height:28px; border-radius:14px; border:none; cursor:pointer;
+  background:rgba(255,255,255,.15); position:relative; transition:background .2s; flex-shrink:0;
+}
+.setup-toggle::after {
+  content:''; position:absolute; top:4px; left:4px;
+  width:20px; height:20px; border-radius:50%; background:white;
+  transition:transform .2s;
+}
+.setup-toggle.on { background:var(--hot-pink); }
+.setup-toggle.on::after { transform:translateX(20px); }
+.btn-primary {
+  background:linear-gradient(135deg,var(--hot-pink),#c42070); color:white;
+  border:none; padding:18px 48px; border-radius:100px; font-size:18px;
+  font-family:'DM Sans',sans-serif; font-weight:700; cursor:pointer;
+  box-shadow:0 8px 32px rgba(255,61,127,.4); transition:transform .15s;
+  letter-spacing:.3px; width:100%;
+}
+.btn-primary:active { transform:scale(.97); }
+.settings-btn {
+  position:absolute; top:calc(16px + env(safe-area-inset-top,0px)); right:16px;
+  width:42px; height:42px; border-radius:50%; background:var(--glass);
+  border:1px solid var(--glass-border); display:flex; align-items:center;
+  justify-content:center; font-size:20px; cursor:pointer;
+}
+
+/* ══════════════ BOOTH ══════════════ */
+#booth { flex-direction:row; gap:0; align-items:stretch; justify-content:stretch;
+  padding:0; background:var(--deep); }
+
+#camera-wrap { flex:1; position:relative; overflow:hidden; background:#000;
+  display:flex; align-items:center; justify-content:center; }
+#video { width:100%; height:100%; object-fit:cover; display:block; }
+#canvas-preview { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:none; }
+#frame-overlay { position:absolute; inset:0; pointer-events:none; }
+#sticker-canvas-el { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+#flash-overlay { position:fixed; inset:0; background:white; opacity:0; pointer-events:none; z-index:999; transition:opacity .05s; }
+#countdown {
+  position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  font-family:'Playfair Display',serif; font-size:160px; color:white;
+  text-shadow:0 0 60px rgba(255,61,127,.9); opacity:0; pointer-events:none; z-index:20;
+}
+#countdown.show { animation:countdown-pop .85s ease forwards; }
+@keyframes countdown-pop { 0%{opacity:0;transform:scale(1.6)} 20%{opacity:1;transform:scale(1)} 80%{opacity:1;transform:scale(1)} 100%{opacity:0;transform:scale(.6)} }
+
+#top-bar {
+  position:absolute; top:0; left:0; right:0; padding:calc(14px + env(safe-area-inset-top,0px)) 16px 14px;
+  display:flex; align-items:center; justify-content:space-between;
+  background:linear-gradient(to bottom,rgba(0,0,0,.6) 0%,transparent 100%); z-index:10;
+}
+.icon-btn {
+  width:44px; height:44px; border-radius:50%; background:rgba(0,0,0,.45);
+  border:1px solid rgba(255,255,255,.15); display:flex; align-items:center; justify-content:center;
+  font-size:20px; cursor:pointer; transition:background .2s,transform .15s;
+  color:white; backdrop-filter:blur(8px);
+}
+.icon-btn:active { transform:scale(.9); }
+.icon-btn.active { background:var(--hot-pink); border-color:transparent; }
+
+#bottom-bar {
+  position:absolute; bottom:0; left:0; right:0;
+  padding:16px 20px calc(32px + env(safe-area-inset-bottom,20px));
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  background:linear-gradient(to top,rgba(0,0,0,.85) 0%,transparent 100%); z-index:10;
+}
+#mode-selector {
+  display:flex; gap:4px; background:rgba(0,0,0,.45); border-radius:100px;
+  padding:4px; backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,.1);
+  flex-shrink:0;
+}
+.mode-btn {
+  padding:7px 11px; border-radius:100px; border:none; background:transparent;
+  color:rgba(255,255,255,.5); font-size:11px; font-weight:700; cursor:pointer;
+  transition:all .2s; font-family:'DM Sans',sans-serif; letter-spacing:.3px; white-space:nowrap;
+}
+.mode-btn.active { background:var(--hot-pink); color:white; box-shadow:0 2px 10px rgba(255,61,127,.5); }
+#shutter-btn {
+  width:72px; height:72px; border-radius:50%; background:white; flex-shrink:0;
+  border:4px solid rgba(255,255,255,.3); cursor:pointer; position:relative;
+  box-shadow:0 0 0 6px rgba(255,255,255,.15),0 8px 24px rgba(0,0,0,.4);
+  transition:transform .15s; outline:none;
+}
+#shutter-btn::after { content:''; position:absolute; inset:6px; border-radius:50%; background:white; }
+#shutter-btn:active { transform:scale(.92); }
+.strip-info { text-align:right; font-size:11px; color:rgba(255,255,255,.6); flex-shrink:0; min-width:44px; }
+.strip-info strong { color:var(--gold); font-size:16px; display:block; font-family:'Playfair Display',serif; }
+
+/* Torch indicator */
+#torch-indicator {
+  position:absolute; top:calc(70px + env(safe-area-inset-top,0px)); right:16px;
+  background:rgba(245,200,66,.2); border:1px solid var(--gold); color:var(--gold);
+  font-size:12px; font-weight:600; padding:6px 12px; border-radius:100px;
+  opacity:0; transition:opacity .3s; z-index:10;
+}
+#torch-indicator.show { opacity:1; }
+.strip-progress {
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  display:flex; gap:10px; z-index:15;
+}
+.strip-dot { width:14px; height:14px; border-radius:50%; background:rgba(255,255,255,.3); transition:background .3s,transform .3s; }
+.strip-dot.taken { background:var(--gold); transform:scale(1.3); }
+.strip-dot.active { background:var(--hot-pink); animation:pulse-dot .6s infinite; }
+@keyframes pulse-dot { 0%,100%{transform:scale(1.3)} 50%{transform:scale(1.7)} }
+
+/* ══════════════ SIDE PANEL ══════════════ */
+#side-panel {
+  width:76px; background:var(--mid); display:flex; flex-direction:column;
+  align-items:center; padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px)); gap:2px;
+  border-left:1px solid var(--glass-border); overflow-y:auto; overflow-x:hidden;
+}
+.panel-section { width:100%; display:flex; flex-direction:column; align-items:center;
+  gap:3px; padding:8px 0; border-bottom:1px solid var(--glass-border); }
+.panel-label { font-size:9px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:2px; }
+.side-btn {
+  width:54px; height:54px; border-radius:14px; background:var(--glass);
+  border:1px solid var(--glass-border); display:flex; align-items:center;
+  justify-content:center; font-size:24px; cursor:pointer;
+  transition:background .2s,transform .15s,border-color .2s;
+}
+.side-btn:active { transform:scale(.92); }
+.side-btn.active { background:rgba(255,61,127,.25); border-color:var(--hot-pink); }
+.side-btn.selected { background:rgba(245,200,66,.15); border-color:var(--gold); }
+
+/* ══════════════ DRAWERS ══════════════ */
+#sticker-drawer,#frame-drawer,#filter-drawer,#strip-drawer {
+  position:absolute; bottom:0; left:0; right:76px;
+  background:var(--mid); border-top:1px solid var(--glass-border);
+  border-radius:20px 20px 0 0; padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));
+  transform:translateY(100%); transition:transform .35s cubic-bezier(.32,1.2,.42,1);
+  z-index:30; max-height:65%;
+}
+#sticker-drawer.open,#frame-drawer.open,#filter-drawer.open,#strip-drawer.open { transform:translateY(0); }
+.drawer-handle { width:36px; height:4px; background:rgba(255,255,255,.2); border-radius:2px; margin:0 auto 12px; }
+.drawer-title { font-family:'Playfair Display',serif; font-size:17px; margin-bottom:12px; color:var(--gold); }
+.drawer-grid {
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(60px,1fr));
+  gap:8px; max-height:180px; overflow-y:auto;
+}
+.drawer-item {
+  aspect-ratio:1; border-radius:12px; background:var(--glass); border:2px solid transparent;
+  display:flex; align-items:center; justify-content:center; font-size:32px; cursor:pointer;
+  transition:border-color .2s,transform .15s;
+}
+.drawer-item:active { transform:scale(.9); }
+.drawer-item.selected { border-color:var(--gold); background:rgba(245,200,66,.1); }
+.drawer-item.frame-item { font-size:11px; text-align:center; color:var(--muted); font-weight:600; flex-direction:column; gap:2px; }
+.drawer-item.filter-item { font-size:10px; text-align:center; color:var(--muted); flex-direction:column; gap:3px; }
+
+/* ══════════════ REVIEW ══════════════ */
+#review { background:var(--deep); padding:0; flex-direction:column; justify-content:flex-start; }
+#review-header {
+  padding:calc(20px + env(safe-area-inset-top,0px)) 20px 16px;
+  display:flex; align-items:center; gap:14px; border-bottom:1px solid var(--glass-border);
+}
+#review-header h2 { font-family:'Playfair Display',serif; font-size:22px; flex:1; }
+.back-btn { width:40px; height:40px; border-radius:50%; background:var(--glass);
+  border:1px solid var(--glass-border); display:flex; align-items:center;
+  justify-content:center; font-size:18px; cursor:pointer; flex-shrink:0; }
+#review-content { flex:1; overflow:hidden; display:flex; align-items:center;
+  justify-content:center; padding:16px; min-height:0; }
+#final-canvas { max-width:100%; max-height:100%; border-radius:14px;
+  box-shadow:0 20px 60px rgba(0,0,0,.6); object-fit:contain; }
+#review-actions {
+  padding:14px 16px calc(20px + env(safe-area-inset-bottom,20px));
+  display:grid; grid-template-columns:1fr 1fr; gap:10px;
+}
+.action-btn {
+  padding:15px 12px; border-radius:14px; border:none; font-family:'DM Sans',sans-serif;
+  font-size:14px; font-weight:600; cursor:pointer; display:flex; align-items:center;
+  justify-content:center; gap:6px; transition:transform .15s;
+}
+.action-btn:active { transform:scale(.96); }
+.btn-share { background:linear-gradient(135deg,var(--hot-pink),#a0006e); color:white; box-shadow:0 6px 20px rgba(255,61,127,.3); }
+.btn-download { background:linear-gradient(135deg,var(--gold),#c9a200); color:#111; }
+.btn-retake { background:var(--glass); border:1px solid var(--glass-border); color:var(--text); }
+.btn-qr { background:linear-gradient(135deg,#4A90E2,#2065c3); color:white; }
+.btn-print { background:rgba(255,255,255,.08); border:1px solid var(--glass-border); color:var(--text); }
+.btn-email { background:linear-gradient(135deg,#3DFFB2,#00b37a); color:#111; }
+
+/* ══════════════ SHARE MODAL ══════════════ */
+#share-modal,#qr-modal,#text-modal,#brand-modal {
+  position:fixed; inset:0; z-index:200;
+  background:rgba(0,0,0,.8); backdrop-filter:blur(18px);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:18px; padding:32px 24px calc(32px + env(safe-area-inset-bottom,0px));
+  opacity:0; pointer-events:none; transition:opacity .25s;
+}
+#share-modal.open,#qr-modal.open,#text-modal.open,#brand-modal.open { opacity:1; pointer-events:all; }
+.modal-title { font-family:'Playfair Display',serif; font-size:22px; color:var(--gold); text-align:center; }
+.share-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; width:100%; max-width:400px; }
+.share-opt {
+  background:var(--glass); border:1px solid var(--glass-border); border-radius:16px;
+  padding:18px 10px; display:flex; flex-direction:column; align-items:center;
+  gap:8px; cursor:pointer; transition:background .2s,transform .15s;
+}
+.share-opt:active { transform:scale(.94); background:rgba(255,255,255,.12); }
+.share-opt span:first-child { font-size:32px; }
+.share-opt span:last-child { font-size:12px; font-weight:600; color:var(--muted); }
+.share-opt.highlight { border-color:var(--hot-pink); background:rgba(255,61,127,.1); }
+.share-opt.highlight span:last-child { color:var(--hot-pink); }
+.modal-close { background:var(--glass); border:1px solid var(--glass-border); color:var(--muted);
+  padding:13px 32px; border-radius:100px; font-family:'DM Sans',sans-serif;
+  font-size:15px; font-weight:600; cursor:pointer; transition:background .2s; }
+.modal-close:active { background:rgba(255,255,255,.12); }
+#email-form { width:100%; max-width:400px; display:flex; flex-direction:column; gap:10px; }
+#email-input {
+  width:100%; background:rgba(255,255,255,.1); border:1.5px solid rgba(255,255,255,.2);
+  color:white; font-size:16px; padding:14px 16px; border-radius:12px;
+  font-family:'DM Sans',sans-serif; outline:none;
+}
+#email-input:focus { border-color:var(--hot-pink); }
+.modal-send {
+  background:linear-gradient(135deg,var(--hot-pink),#c42070); color:white; border:none;
+  padding:15px; border-radius:12px; font-family:'DM Sans',sans-serif; font-size:16px;
+  font-weight:700; cursor:pointer; transition:transform .15s;
+}
+.modal-send:active { transform:scale(.97); }
+
+/* QR Modal */
+#qr-canvas { border-radius:12px; background:white; padding:12px; }
+.qr-url { font-size:12px; color:var(--muted); word-break:break-all; text-align:center; max-width:320px; }
+
+/* ══════════════ TEXT MODAL ══════════════ */
+#text-modal h3 { font-family:'Playfair Display',serif; font-size:22px; color:var(--gold); }
+#text-modal-input {
+  width:100%; max-width:420px; background:rgba(255,255,255,.1);
+  border:1.5px solid rgba(255,255,255,.25); color:white; font-size:20px;
+  padding:16px 18px; border-radius:14px; font-family:'DM Sans',sans-serif;
+  outline:none; text-align:center; transition:border-color .2s;
+}
+#text-modal-input:focus { border-color:var(--hot-pink); }
+#text-modal-input::placeholder { color:rgba(255,255,255,.3); }
+.color-row { display:flex; gap:12px; align-items:center; justify-content:center; flex-wrap:wrap; }
+.color-swatch { width:34px; height:34px; border-radius:50%; cursor:pointer;
+  border:3px solid transparent; transition:border-color .2s,transform .15s; flex-shrink:0; }
+.color-swatch:active { transform:scale(.85); }
+.color-swatch.selected { border-color:white; transform:scale(1.15); }
+.modal-actions { display:flex; gap:10px; width:100%; max-width:420px; }
+.modal-btn { flex:1; padding:14px; border-radius:14px; border:none;
+  font-family:'DM Sans',sans-serif; font-size:15px; font-weight:600;
+  cursor:pointer; transition:transform .15s; }
+.modal-btn:active { transform:scale(.96); }
+.modal-btn-cancel { background:var(--glass); border:1px solid var(--glass-border); color:var(--muted); }
+.modal-btn-apply { background:linear-gradient(135deg,var(--hot-pink),#c42070); color:white; }
+.modal-btn-clear { background:rgba(255,61,127,.12); border:1px solid rgba(255,61,127,.3); color:var(--hot-pink); }
+
+/* ══════════════ BRAND MODAL ══════════════ */
+#brand-modal { justify-content:flex-start; overflow-y:auto; padding-top:calc(40px + env(safe-area-inset-top,0px)); }
+.brand-section { width:100%; max-width:460px; background:var(--glass);
+  border:1px solid var(--glass-border); border-radius:16px; padding:16px; }
+.brand-section h4 { font-size:12px; text-transform:uppercase; letter-spacing:1.5px;
+  color:var(--muted); margin-bottom:12px; }
+.brand-input { width:100%; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.15);
+  color:white; font-size:14px; padding:11px 13px; border-radius:10px;
+  font-family:'DM Sans',sans-serif; outline:none; margin-bottom:8px; }
+.brand-input:focus { border-color:var(--hot-pink); }
+.brand-input::placeholder { color:rgba(255,255,255,.25); }
+.brand-color-row { display:flex; gap:8px; flex-wrap:wrap; }
+.brand-color {
+  width:36px; height:36px; border-radius:8px; cursor:pointer;
+  border:2px solid transparent; transition:border-color .2s,transform .15s;
+}
+.brand-color.selected { border-color:white; transform:scale(1.1); }
+.brand-color:active { transform:scale(.9); }
+.brand-preview {
+  width:100%; height:60px; border-radius:10px; display:flex; align-items:center;
+  justify-content:center; font-family:'Playfair Display',serif; font-size:20px;
+  margin-top:10px; font-style:italic; transition:background .3s,color .3s;
+}
+
+/* ══════════════ GALLERY ══════════════ */
+#gallery-screen { background:var(--deep); flex-direction:column; align-items:stretch; padding:0; }
+#gallery-header {
+  padding:calc(20px + env(safe-area-inset-top,0px)) 20px 16px;
+  display:flex; align-items:center; gap:14px; border-bottom:1px solid var(--glass-border);
+}
+#gallery-header h2 { font-family:'Playfair Display',serif; font-size:22px; flex:1; }
+#gallery-grid { flex:1; overflow-y:auto; display:grid; grid-template-columns:repeat(3,1fr);
+  gap:2px; padding:2px; align-content:start; }
+.gallery-thumb { aspect-ratio:1; position:relative; overflow:hidden; cursor:pointer; background:var(--surface); }
+.gallery-thumb img { width:100%; height:100%; object-fit:cover; transition:transform .3s; }
+.gallery-thumb:active img { transform:scale(.95); }
+.gallery-empty { grid-column:1/-1; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; padding:60px 20px; gap:12px; color:var(--muted); }
+.gallery-empty span { font-size:56px; }
+
+/* ══════════════ NO-CAM / LOADING ══════════════ */
+#no-cam { position:absolute; inset:0; display:none; flex-direction:column;
+  align-items:center; justify-content:center; background:#000; gap:12px; text-align:center; padding:40px; }
+#no-cam span { font-size:56px; }
+#no-cam p { color:var(--muted); font-size:14px; }
+#no-cam.show { display:flex; }
+#cam-loading { position:absolute; inset:0; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; background:#000; gap:14px; color:var(--muted); }
+.spinner { width:38px; height:38px; border-radius:50%; border:3px solid rgba(255,255,255,.1);
+  border-top-color:var(--hot-pink); animation:spin .8s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+
+/* ══════════════ TOAST / PWA BANNER ══════════════ */
+#toast {
+  position:fixed; bottom:calc(90px + env(safe-area-inset-bottom,0px)); left:50%;
+  transform:translateX(-50%) translateY(20px);
+  background:rgba(0,0,0,.88); color:white; padding:12px 22px; border-radius:100px;
+  font-size:14px; font-weight:500; opacity:0; transition:opacity .3s,transform .3s;
+  z-index:1000; backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,.1);
+  pointer-events:none; white-space:nowrap;
+}
+#toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+#pwa-banner {
+  position:fixed; bottom:0; left:0; right:0; z-index:2000;
+  background:linear-gradient(135deg,#1A1A2E,#2a1060);
+  border-top:1px solid rgba(245,200,66,.3);
+  padding:14px 20px calc(14px + env(safe-area-inset-bottom,0px));
+  display:flex; align-items:center; gap:12px; font-family:'DM Sans',sans-serif;
+  transform:translateY(100%); transition:transform .4s cubic-bezier(.32,1.2,.42,1);
+}
+#pwa-banner.show { transform:translateY(0); }
+.pwa-icon { font-size:26px; flex-shrink:0; }
+.pwa-text { flex:1; font-size:13px; color:#ccc; line-height:1.4; }
+.pwa-text strong { color:var(--gold); display:block; font-size:14px; }
+.pwa-close { font-size:20px; cursor:pointer; padding:4px; color:#888; flex-shrink:0; }
+
+/* ══════════════ SCROLLBAR ══════════════ */
+::-webkit-scrollbar { width:4px; height:4px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:rgba(255,255,255,.15); border-radius:2px; }
+
+/* ══════════════ PORTRAIT LAYOUT ══════════════ */
+@media (orientation:portrait) {
+  #booth { flex-direction:column; }
+  #side-panel {
+    width:100%; flex-direction:row; overflow-x:auto; overflow-y:hidden;
+    border-left:none; border-top:1px solid var(--glass-border);
+    padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));
+    gap:0; height:auto;
+  }
+  .panel-section { flex-direction:row; width:auto; border-bottom:none;
+    border-right:1px solid var(--glass-border); padding:0 10px 0 0; gap:4px; flex-shrink:0; }
+  .panel-label { display:none; }
+  #sticker-drawer,#frame-drawer,#filter-drawer,#strip-drawer {
+    right:0; bottom:calc(68px + env(safe-area-inset-bottom,0px));
+  }
+}
+</style>
+</head>
+<body>
+
+<div id="flash-overlay"></div>
+<div id="toast"></div>
+
+<!-- PWA Banner -->
+<div id="pwa-banner">
+  <div class="pwa-icon">📲</div>
+  <div class="pwa-text">
+    <strong>Tip: Go full screen!</strong>
+    Safari → Share → "Add to Home Screen" to hide the URL bar.
+  </div>
+  <div class="pwa-close" onclick="dismissBanner()">✕</div>
+</div>
+
+<!-- TEXT MODAL -->
+<div id="text-modal">
+  <h3>✏️ Text Overlay</h3>
+  <input id="text-modal-input" type="text" placeholder="Type something fun…" maxlength="50" autocomplete="off" autocorrect="off">
+  <div class="color-row">
+    <div class="color-swatch selected" style="background:#ffffff" data-color="#ffffff" onclick="setTextColor(this)"></div>
+    <div class="color-swatch" style="background:#F5C842" data-color="#F5C842" onclick="setTextColor(this)"></div>
+    <div class="color-swatch" style="background:#FF3D7F" data-color="#FF3D7F" onclick="setTextColor(this)"></div>
+    <div class="color-swatch" style="background:#3DFFB2" data-color="#3DFFB2" onclick="setTextColor(this)"></div>
+    <div class="color-swatch" style="background:#00CFFF" data-color="#00CFFF" onclick="setTextColor(this)"></div>
+    <div class="color-swatch" style="background:#000000" data-color="#000000" onclick="setTextColor(this)"></div>
+  </div>
+  <div class="modal-actions">
+    <button class="modal-btn modal-btn-clear" onclick="clearTextOverlay()">🗑 Clear</button>
+    <button class="modal-btn modal-btn-cancel" onclick="closeTextModal()">Cancel</button>
+    <button class="modal-btn modal-btn-apply" onclick="applyTextOverlay()">✓ Apply</button>
+  </div>
+</div>
+
+<!-- SHARE MODAL -->
+<div id="share-modal">
+  <div class="modal-title">📲 Share Your Photo</div>
+  <div class="share-grid">
+    <div class="share-opt highlight" onclick="doNativeShare()"><span>📱</span><span>Share</span></div>
+    <div class="share-opt" onclick="showEmailShare()"><span>✉️</span><span>Email</span></div>
+    <div class="share-opt" onclick="showQRShare()"><span>⬛</span><span>QR Code</span></div>
+    <div class="share-opt" onclick="doDownload()"><span>⬇️</span><span>Save</span></div>
+    <div class="share-opt" onclick="doCopy()"><span>🔗</span><span>Copy</span></div>
+    <div class="share-opt" onclick="doPrint()"><span>🖨️</span><span>Print</span></div>
+  </div>
+  <div id="email-form" style="display:none">
+    <input id="email-input" type="email" placeholder="Enter email address…" autocomplete="email">
+    <button class="modal-send" onclick="sendEmail()">📧 Send Photo</button>
+  </div>
+  <button class="modal-close" onclick="closeShareModal()">✕ Close</button>
+</div>
+
+<!-- QR MODAL -->
+<div id="qr-modal">
+  <div class="modal-title">⬛ Scan to Save</div>
+  <canvas id="qr-canvas" width="200" height="200"></canvas>
+  <p class="qr-url" id="qr-url-text"></p>
+  <button class="modal-close" onclick="document.getElementById('qr-modal').classList.remove('open')">✕ Close</button>
+</div>
+
+<!-- BRAND MODAL -->
+<div id="brand-modal">
+  <div class="modal-title" style="margin-bottom:4px">🎨 Branding & Event Setup</div>
+  <div class="brand-section">
+    <h4>Event / Brand Name</h4>
+    <input class="brand-input" id="brand-name" placeholder="e.g. Sarah & Tom's Wedding" oninput="updateBrandPreview()">
+  </div>
+  <div class="brand-section">
+    <h4>Tagline / Footer Text</h4>
+    <input class="brand-input" id="brand-tagline" placeholder="e.g. 💍 June 14, 2025" oninput="updateBrandPreview()">
+  </div>
+  <div class="brand-section">
+    <h4>Brand Color</h4>
+    <div class="brand-color-row" id="brand-color-row"></div>
+    <div class="brand-preview" id="brand-preview">Flash & Flair ✨</div>
+  </div>
+  <div class="brand-section">
+    <h4>Attract Screen Message</h4>
+    <input class="brand-input" id="attract-msg" placeholder="e.g. TAP TO START" value="TAP TO START">
+  </div>
+  <div class="brand-section">
+    <h4>Options</h4>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <span style="font-size:14px;color:var(--muted)">Show on photo strips</span>
+        <button class="setup-toggle on" id="toggle-branding" onclick="toggleBranding(this)"></button>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <span style="font-size:14px;color:var(--muted)">Kiosk Mode (auto-reset)</span>
+        <button class="setup-toggle" id="toggle-kiosk" onclick="toggleKiosk(this)"></button>
+      </div>
+    </div>
+  </div>
+  <div style="display:flex;gap:10px;width:100%;max-width:460px">
+    <button class="modal-btn modal-btn-cancel" onclick="closeBrandModal()">Cancel</button>
+    <button class="modal-btn modal-btn-apply" onclick="saveBrandSettings()">✓ Save Settings</button>
+  </div>
+</div>
+
+<!-- ══════════════ ATTRACT SCREEN ══════════════ -->
+<div id="attract" class="screen" onclick="goToWelcome()">
+  <canvas id="attract-bg-particles"></canvas>
+  <div id="attract-content">
+    <div class="attract-logo">📸</div>
+    <div class="attract-title">Flash &<br><em>Flair</em></div>
+    <div class="attract-tap" id="attract-tap-text">TAP TO START</div>
+    <p class="attract-sub" id="attract-sub-text">Your all-in-one photo booth experience</p>
+    <div class="attract-pills">
+      <span class="attract-pill">🎞 Strips</span>
+      <span class="attract-pill">✨ Stickers</span>
+      <span class="attract-pill">🖼 Frames</span>
+      <span class="attract-pill">📲 Share</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ WELCOME / SETTINGS ══════════════ -->
+<div id="welcome" class="screen hidden">
+  <button class="settings-btn" onclick="openBrandModal()">⚙️</button>
+  <div id="welcome-inner">
+    <div class="logo-mark">📸</div>
+    <div class="welcome-title">Flash &amp;<br><em>Flair</em></div>
+    <p style="color:var(--muted);font-size:15px;max-width:280px;line-height:1.6;text-align:center">
+      Your all-in-one photo booth. Tap below to start the camera.
+    </p>
+    <button class="btn-primary" onclick="startBooth()">✨ Start the Booth</button>
+    <div style="display:flex;gap:10px;width:100%">
+      <button style="flex:1;padding:14px;border-radius:14px;background:var(--glass);border:1px solid var(--glass-border);color:var(--muted);font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer" onclick="showGallery()">📚 Gallery</button>
+      <button style="flex:1;padding:14px;border-radius:14px;background:var(--glass);border:1px solid var(--glass-border);color:var(--muted);font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer" onclick="openBrandModal()">🎨 Branding</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ BOOTH ══════════════ -->
+<div id="booth" class="screen hidden">
+  <div id="camera-wrap">
+    <div id="cam-loading"><div class="spinner"></div><span style="font-size:13px">Activating camera…</span></div>
+    <div id="no-cam"><span>📵</span><h3>Camera not available</h3><p>Allow camera access in Settings and reload.</p></div>
+    <video id="video" autoplay playsinline muted></video>
+    <canvas id="canvas-preview"></canvas>
+    <div id="frame-overlay"></div>
+    <canvas id="sticker-canvas-el"></canvas>
+    <div id="torch-indicator">⚡ Flash ON</div>
+    <div id="countdown"></div>
+    <div class="strip-progress" id="strip-progress" style="display:none"></div>
+
+    <div id="top-bar">
+      <button class="icon-btn" onclick="showScreen('welcome')" title="Home">🏠</button>
+      <div style="display:flex;gap:8px">
+        <button class="icon-btn" id="flip-btn" onclick="flipCamera()">🔄</button>
+        <button class="icon-btn" id="torch-btn" onclick="toggleTorch()">⚡</button>
+        <button class="icon-btn" id="timer-btn" onclick="cycleTimer()">⏱</button>
+        <button class="icon-btn" id="text-btn" onclick="toggleTextOverlay()" style="font-weight:800;font-size:16px">T</button>
+        <button class="icon-btn" onclick="showGallery()">🖼</button>
+      </div>
+    </div>
+
+    <div id="bottom-bar">
+      <div id="mode-selector">
+        <button class="mode-btn active" onclick="setMode('single',this)">Single</button>
+        <button class="mode-btn" onclick="setMode('strip',this)">Strip</button>
+        <button class="mode-btn" onclick="setMode('burst',this)">Burst</button>
+        <button class="mode-btn" onclick="setMode('gif',this)">Boom</button>
+      </div>
+      <button id="shutter-btn" onclick="handleShutter()"></button>
+      <div class="strip-info">
+        <strong id="timer-display">3s</strong>
+        <span>Timer</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="side-panel">
+    <div class="panel-section">
+      <div class="panel-label">Stickers</div>
+      <button class="side-btn" id="sticker-btn" onclick="toggleDrawer('sticker')">🌟</button>
+    </div>
+    <div class="panel-section">
+      <div class="panel-label">Frame</div>
+      <button class="side-btn" id="frame-btn" onclick="toggleDrawer('frame')">🖼</button>
+    </div>
+    <div class="panel-section">
+      <div class="panel-label">Filter</div>
+      <button class="side-btn" id="filter-btn" onclick="toggleDrawer('filter')">🎨</button>
+    </div>
+    <div class="panel-section">
+      <div class="panel-label">Layout</div>
+      <button class="side-btn" id="strip-layout-btn" onclick="toggleDrawer('strip')">🎞</button>
+    </div>
+    <div class="panel-section">
+      <div class="panel-label">Clear</div>
+      <button class="side-btn" onclick="clearStickers()">🗑</button>
+    </div>
+  </div>
+
+  <div id="sticker-drawer"><div class="drawer-handle"></div><div class="drawer-title">✨ Stickers & Props</div><div class="drawer-grid" id="sticker-grid"></div></div>
+  <div id="frame-drawer"><div class="drawer-handle"></div><div class="drawer-title">🖼 Frames & Borders</div><div class="drawer-grid" id="frame-grid"></div></div>
+  <div id="filter-drawer"><div class="drawer-handle"></div><div class="drawer-title">🎨 Filters</div><div class="drawer-grid" id="filter-grid"></div></div>
+  <div id="strip-drawer"><div class="drawer-handle"></div><div class="drawer-title">🎞 Strip Layout</div><div class="drawer-grid" id="strip-layout-grid"></div></div>
+</div>
+
+<!-- ══════════════ REVIEW ══════════════ -->
+<div id="review" class="screen hidden">
+  <div id="review-header">
+    <button class="back-btn" onclick="retake()">←</button>
+    <h2>✨ Your Photo</h2>
+  </div>
+  <div id="review-content">
+    <canvas id="final-canvas"></canvas>
+  </div>
+  <div id="review-actions">
+    <button class="action-btn btn-retake" onclick="retake()">🔄 Retake</button>
+    <button class="action-btn btn-share" onclick="openShareModal()">📲 Share</button>
+    <button class="action-btn btn-download" onclick="doDownload()">⬇️ Save</button>
+    <button class="action-btn btn-qr" onclick="showQRShare()">⬛ QR Code</button>
+    <button class="action-btn btn-print" onclick="doPrint()">🖨 Print</button>
+    <button class="action-btn btn-email" onclick="showEmailShare()">✉️ Email</button>
+  </div>
+</div>
+
+<!-- ══════════════ GALLERY ══════════════ -->
+<div id="gallery-screen" class="screen hidden">
+  <div id="gallery-header">
+    <button class="back-btn" onclick="showScreen('welcome')">←</button>
+    <h2>📚 Gallery</h2>
+    <button class="icon-btn" onclick="clearGallery()" style="width:36px;height:36px;font-size:16px">🗑</button>
+  </div>
+  <div id="gallery-grid"></div>
+</div>
+
+<script>
+// ═══════════ STATE ═══════════
+const state = {
+  stream:null, facingMode:'environment', torchOn:false, torchTrack:null,
+  timerSeconds:3, timerValues:[0,3,5,10], mode:'single',
+  currentFilter:'none', currentFrame:'none',
+  stripLayout:{cols:1,rows:2,label:'2-Shot'},
+  stickers:[], dragSticker:null, stripShots:[], stripTarget:2,
+  isCapturing:false, textOverlay:'', textColor:'#ffffff',
+  gallery: JSON.parse(localStorage.getItem('fbgallery')||'[]'),
+  brand: JSON.parse(localStorage.getItem('fbbrand')||JSON.stringify({
+    name:'Flash & Flair', tagline:'✨ Your Memories, Forever',
+    color:'#FF3D7F', showOnStrip:true, kioskMode:false, attractMsg:'TAP TO START'
+  })),
+};
+
+// ═══════════ DATA ═══════════
+const STICKERS = [
+  '🥳','🎉','💫','✨','🌟','⭐','💥','🔥','💜','❤️','🧡','💛',
+  '🤩','😎','😍','🥰','😜','🤪','😂','🤣','👑','🎩','🕶️',
+  '💄','💋','🌈','🦋','🌸','🌺','🌻','🍾','🥂','🎊','🎈',
+  '🎸','🎵','🎶','💎','💍','👸','🤴','🦄','🐱','🐶','🐼',
+  '🎀','🎁','🍭','🍦','🎂','🍕','🌮','🎃','⚡','🌙','☀️','🌊',
+  '🏆','💪','✌️','🤞','🖖','👋','🙌','👏',
+];
+const FRAMES = [
+  {id:'none',label:'No Frame',color:'transparent',border:null},
+  {id:'gold',label:'✨ Gold',color:'#F5C842',border:'gold'},
+  {id:'pink',label:'💖 Pink',color:'#FF3D7F',border:'pink'},
+  {id:'white',label:'⬜ Classic',color:'#FFFFFF',border:'white'},
+  {id:'black',label:'⬛ Cinema',color:'#111',border:'black'},
+  {id:'polaroid',label:'📷 Polaroid',color:'#fff',border:'polaroid'},
+  {id:'neon-blue',label:'💙 Neon',color:'#00CFFF',border:'neon'},
+  {id:'rainbow',label:'🌈 Rainbow',color:'rainbow',border:'rainbow'},
+  {id:'vintage',label:'🎞 Vintage',color:'#c8a96e',border:'vintage'},
+  {id:'heart',label:'💕 Hearts',color:'#FF3D7F',border:'heart'},
+  {id:'stars',label:'⭐ Stars',color:'#F5C842',border:'stars'},
+  {id:'glitter',label:'💎 Glitter',color:'#B39DDB',border:'glitter'},
+];
+const FILTERS = [
+  {id:'none',label:'Normal',css:''},
+  {id:'vivid',label:'Vivid',css:'saturate(1.8) contrast(1.1)'},
+  {id:'warm',label:'Warm',css:'sepia(0.3) saturate(1.4) brightness(1.05)'},
+  {id:'cool',label:'Cool',css:'hue-rotate(20deg) saturate(1.2) brightness(1.05)'},
+  {id:'bw',label:'B&W',css:'grayscale(1) contrast(1.1)'},
+  {id:'fade',label:'Fade',css:'opacity(0.85) brightness(1.15) saturate(0.7)'},
+  {id:'retro',label:'Retro',css:'sepia(0.6) saturate(1.3) contrast(0.9)'},
+  {id:'drama',label:'Drama',css:'contrast(1.4) saturate(1.3) brightness(0.9)'},
+  {id:'pop',label:'Pop Art',css:'saturate(3) contrast(1.3)'},
+  {id:'lomo',label:'Lomo',css:'contrast(1.5) saturate(1.4) brightness(0.85)'},
+  {id:'sunset',label:'Sunset',css:'sepia(0.4) hue-rotate(-20deg) saturate(1.5) brightness(1.1)'},
+  {id:'mint',label:'Mint',css:'hue-rotate(120deg) saturate(0.8) brightness(1.1)'},
+  {id:'noir',label:'Noir',css:'grayscale(1) contrast(1.6) brightness(0.8)'},
+  {id:'gloom',label:'Gloom',css:'saturate(0.5) brightness(0.75) contrast(1.2)'},
+];
+const STRIP_LAYOUTS = [
+  {cols:1,rows:1,label:'Single'},{cols:1,rows:2,label:'2-Shot'},
+  {cols:1,rows:3,label:'3-Shot'},{cols:1,rows:4,label:'Classic 4'},
+  {cols:2,rows:2,label:'4-Grid'},{cols:2,rows:3,label:'6-Panel'},
+];
+const BRAND_COLORS = ['#FF3D7F','#F5C842','#3DFFB2','#00CFFF','#B39DDB','#FF6B35','#fff','#111'];
+
+// ═══════════ ATTRACT PARTICLES ═══════════
+function initParticles() {
+  const c = document.getElementById('attract-bg-particles');
+  c.width = window.innerWidth; c.height = window.innerHeight;
+  const ctx = c.getContext('2d');
+  const particles = Array.from({length:60},()=>({
+    x:Math.random()*c.width, y:Math.random()*c.height,
+    r:Math.random()*2+.5, vx:(Math.random()-.5)*.4, vy:(Math.random()-.5)*.4,
+    alpha:Math.random()*.5+.1,
+    color:['#F5C842','#FF3D7F','#ffffff','#B39DDB'][Math.floor(Math.random()*4)]
+  }));
+  function draw() {
+    ctx.clearRect(0,0,c.width,c.height);
+    particles.forEach(p=>{
+      p.x+=p.vx; p.y+=p.vy;
+      if(p.x<0)p.x=c.width; if(p.x>c.width)p.x=0;
+      if(p.y<0)p.y=c.height; if(p.y>c.height)p.y=0;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=p.color; ctx.globalAlpha=p.alpha; ctx.fill();
+    });
+    ctx.globalAlpha=1;
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+initParticles();
+
+// ═══════════ INIT ═══════════
+function populateDrawers() {
+  const sg=document.getElementById('sticker-grid');
+  STICKERS.forEach(s=>{
+    const d=document.createElement('div'); d.className='drawer-item'; d.textContent=s;
+    d.onclick=()=>addSticker(s); sg.appendChild(d);
+  });
+  const fg=document.getElementById('frame-grid');
+  FRAMES.forEach(f=>{
+    const d=document.createElement('div');
+    d.className='drawer-item frame-item'+(f.id==='none'?' selected':'');
+    const bg=f.color.startsWith('#')?f.color+'22':'rgba(255,255,255,.05)';
+    d.style.cssText=`background:${bg};border-color:${f.color.startsWith('#')?f.color:'#888'};border-width:2px;border-style:solid`;
+    d.innerHTML=`<span style="font-size:18px">${f.label.split(' ')[0]}</span><span>${f.label.split(' ').slice(1).join(' ')}</span>`;
+    d.onclick=()=>{selectFrame(f.id);document.querySelectorAll('#frame-grid .drawer-item').forEach(x=>x.classList.remove('selected'));d.classList.add('selected');};
+    fg.appendChild(d);
+  });
+  const fl=document.getElementById('filter-grid');
+  FILTERS.forEach(f=>{
+    const d=document.createElement('div');
+    d.className='drawer-item filter-item'+(f.id==='none'?' selected':'');
+    d.innerHTML=`<span style="font-size:22px">🎨</span><span>${f.label}</span>`;
+    d.onclick=()=>{selectFilter(f.id);document.querySelectorAll('#filter-grid .drawer-item').forEach(x=>x.classList.remove('selected'));d.classList.add('selected');};
+    fl.appendChild(d);
+  });
+  const sl=document.getElementById('strip-layout-grid');
+  STRIP_LAYOUTS.forEach(l=>{
+    const d=document.createElement('div');
+    d.className='drawer-item frame-item'+(l.rows===2&&l.cols===1?' selected':'');
+    d.innerHTML=`<span style="font-size:20px">${l.cols===1?'🎞':'▦'}</span><span>${l.label}</span>`;
+    d.onclick=()=>{state.stripLayout=l;state.stripTarget=l.cols*l.rows;document.querySelectorAll('#strip-layout-grid .drawer-item').forEach(x=>x.classList.remove('selected'));d.classList.add('selected');showToast('Layout: '+l.label);};
+    sl.appendChild(d);
+  });
+}
+
+// ═══════════ BRAND ═══════════
+const BRAND_COLOR_NAMES = ['Pink','Gold','Mint','Sky','Lavender','Orange','White','Black'];
+function initBrandUI() {
+  const row=document.getElementById('brand-color-row');
+  BRAND_COLORS.forEach((c,i)=>{
+    const d=document.createElement('div');
+    d.className='brand-color'+(c===state.brand.color?' selected':'');
+    d.style.background=c; d.style.border=c==='#fff'?'2px solid #444':'none';
+    d.title=BRAND_COLOR_NAMES[i];
+    d.onclick=()=>{state.brand.color=c;document.querySelectorAll('.brand-color').forEach(x=>x.classList.remove('selected'));d.classList.add('selected');updateBrandPreview();};
+    row.appendChild(d);
+  });
+  document.getElementById('brand-name').value=state.brand.name;
+  document.getElementById('brand-tagline').value=state.brand.tagline;
+  document.getElementById('attract-msg').value=state.brand.attractMsg||'TAP TO START';
+  if(state.brand.kioskMode) document.getElementById('toggle-kiosk').classList.add('on');
+  updateBrandPreview();
+  applyBrand();
+}
+function updateBrandPreview() {
+  const prev=document.getElementById('brand-preview');
+  const name=document.getElementById('brand-name').value||'Flash & Flair';
+  prev.textContent=name+' ✨';
+  prev.style.background=state.brand.color+'22';
+  prev.style.color=state.brand.color;
+}
+function applyBrand() {
+  const msg=state.brand.attractMsg||'TAP TO START';
+  document.getElementById('attract-tap-text').textContent=msg;
+  document.getElementById('attract-sub-text').textContent=state.brand.tagline||'Your all-in-one photo booth';
+}
+function saveBrandSettings() {
+  state.brand.name=document.getElementById('brand-name').value||'Flash & Flair';
+  state.brand.tagline=document.getElementById('brand-tagline').value||'✨ Your Memories, Forever';
+  state.brand.attractMsg=document.getElementById('attract-msg').value||'TAP TO START';
+  state.brand.showOnStrip=document.getElementById('toggle-branding').classList.contains('on');
+  state.brand.kioskMode=document.getElementById('toggle-kiosk').classList.contains('on');
+  localStorage.setItem('fbbrand',JSON.stringify(state.brand));
+  applyBrand(); closeBrandModal(); showToast('✅ Settings saved!');
+}
+function toggleBranding(btn){btn.classList.toggle('on');}
+function toggleKiosk(btn){btn.classList.toggle('on');}
+function openBrandModal(){document.getElementById('brand-modal').classList.add('open');}
+function closeBrandModal(){document.getElementById('brand-modal').classList.remove('open');}
+
+// ═══════════ CAMERA ═══════════
+async function startBooth() {
+  showScreen('booth'); await initCamera(); populateDrawers(); initStickerCanvas(); updateTimerDisplay();
+}
+async function initCamera() {
+  document.getElementById('cam-loading').style.display='flex';
+  document.getElementById('video').style.display='none';
+  try {
+    if(state.stream) state.stream.getTracks().forEach(t=>t.stop());
+    state.stream=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:state.facingMode,width:{ideal:1920},height:{ideal:1080}},audio:false
+    });
+    const v=document.getElementById('video');
+    v.srcObject=state.stream; v.style.display='block';
+    document.getElementById('cam-loading').style.display='none';
+    state.torchTrack=state.stream.getVideoTracks()[0];
+  } catch(e) {
+    document.getElementById('cam-loading').style.display='none';
+    document.getElementById('no-cam').classList.add('show');
+  }
+}
+async function flipCamera() {
+  state.facingMode=state.facingMode==='environment'?'user':'environment';
+  state.torchOn=false;
+  document.getElementById('torch-btn').classList.remove('active');
+  document.getElementById('torch-indicator').classList.remove('show');
+  await initCamera(); showToast('Camera flipped');
+}
+async function toggleTorch() {
+  if(!state.torchTrack) return;
+  const caps=state.torchTrack.getCapabilities?state.torchTrack.getCapabilities():{};
+  state.torchOn=!state.torchOn;
+  if(caps.torch) {
+    try { await state.torchTrack.applyConstraints({advanced:[{torch:state.torchOn}]}); } catch(e){}
+  }
+  document.getElementById('torch-btn').classList.toggle('active',state.torchOn);
+  document.getElementById('torch-indicator').textContent=state.torchOn?'⚡ Flash ON':'';
+  document.getElementById('torch-indicator').classList.toggle('show',state.torchOn);
+  showToast(state.torchOn?'⚡ Flash: ON':'Flash: OFF');
+}
+
+// ═══════════ TIMER / MODE ═══════════
+function cycleTimer() {
+  const idx=state.timerValues.indexOf(state.timerSeconds);
+  state.timerSeconds=state.timerValues[(idx+1)%state.timerValues.length];
+  updateTimerDisplay();
+  document.getElementById('timer-btn').classList.toggle('active',state.timerSeconds>0);
+  showToast('Timer: '+(state.timerSeconds===0?'Off':state.timerSeconds+'s'));
+}
+function updateTimerDisplay() {
+  document.getElementById('timer-display').textContent=state.timerSeconds===0?'Off':state.timerSeconds+'s';
+}
+function setMode(m,el) {
+  state.mode=m; document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active'); showToast('Mode: '+m.charAt(0).toUpperCase()+m.slice(1));
+}
+
+// ═══════════ DRAWERS ═══════════
+let openDrawer=null;
+function toggleDrawer(name) {
+  const map={sticker:'sticker-drawer',frame:'frame-drawer',filter:'filter-drawer',strip:'strip-drawer'};
+  const btnMap={sticker:'sticker-btn',frame:'frame-btn',filter:'filter-btn',strip:'strip-layout-btn'};
+  if(openDrawer===name){document.getElementById(map[name]).classList.remove('open');document.getElementById(btnMap[name]).classList.remove('active');openDrawer=null;return;}
+  if(openDrawer){document.getElementById(map[openDrawer]).classList.remove('open');document.getElementById(btnMap[openDrawer]).classList.remove('active');}
+  document.getElementById(map[name]).classList.add('open'); document.getElementById(btnMap[name]).classList.add('active'); openDrawer=name;
+}
+function closeAllDrawers() {
+  ['sticker-drawer','frame-drawer','filter-drawer','strip-drawer'].forEach(id=>document.getElementById(id).classList.remove('open'));
+  ['sticker-btn','frame-btn','filter-btn','strip-layout-btn'].forEach(id=>document.getElementById(id).classList.remove('active'));
+  openDrawer=null;
+}
+document.addEventListener('click',e=>{
+  const drawers=document.querySelectorAll('#sticker-drawer,#frame-drawer,#filter-drawer,#strip-drawer');
+  const sideBtns=document.querySelectorAll('.side-btn');
+  let inside=false;
+  drawers.forEach(d=>{if(d.contains(e.target))inside=true;});
+  sideBtns.forEach(b=>{if(b.contains(e.target))inside=true;});
+  if(!inside&&openDrawer)closeAllDrawers();
+});
+
+// ═══════════ FILTER / FRAME ═══════════
+function selectFilter(id) {
+  state.currentFilter=id;
+  const f=FILTERS.find(x=>x.id===id);
+  document.getElementById('video').style.filter=f?f.css:'';
+  showToast('Filter: '+f.label);
+}
+function selectFrame(id) {
+  state.currentFrame=id;
+  const overlay=document.getElementById('frame-overlay');
+  overlay.innerHTML='';
+  if(id==='none'){showToast('Frame: None');return;}
+  const frame=FRAMES.find(f=>f.id===id); if(!frame)return;
+  const svgNS='http://www.w3.org/2000/svg';
+  let svg=document.createElementNS(svgNS,'svg');
+  svg.setAttribute('viewBox','0 0 100 100'); svg.setAttribute('xmlns',svgNS);
+  svg.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+  if(id==='polaroid') {
+    svg.innerHTML=`<rect x="3" y="3" width="94" height="94" fill="none" stroke="white" stroke-width="5" rx="1"/>
+      <rect x="0" y="82" width="100" height="18" fill="rgba(255,255,255,0.96)"/>
+      <text x="50" y="93" text-anchor="middle" font-family="serif" font-size="4.5" fill="#555" font-style="italic">${state.brand.name||'Flash & Flair'} ✨</text>`;
+  } else if(id==='rainbow') {
+    svg.innerHTML=`<defs><linearGradient id="rbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FF3D7F"/><stop offset="33%" stop-color="#F5C842"/><stop offset="66%" stop-color="#3DFFB2"/><stop offset="100%" stop-color="#00CFFF"/></linearGradient></defs><rect x="3" y="3" width="94" height="94" fill="none" stroke="url(#rbg)" stroke-width="7" rx="2"/>`;
+  } else if(id==='heart') {
+    svg.innerHTML=`<rect x="2" y="2" width="96" height="96" fill="none" stroke="#FF3D7F" stroke-width="5" rx="3"/>
+      <text x="4" y="7" font-size="7">💕</text><text x="87" y="7" font-size="7">💕</text>
+      <text x="4" y="99" font-size="7">💕</text><text x="87" y="99" font-size="7">💕</text>`;
+  } else if(id==='stars') {
+    svg.innerHTML=`<rect x="2" y="2" width="96" height="96" fill="none" stroke="#F5C842" stroke-width="4" stroke-dasharray="4,2" rx="2"/>
+      <text x="2" y="8" font-size="8">⭐</text><text x="86" y="8" font-size="8">⭐</text>
+      <text x="2" y="100" font-size="8">⭐</text><text x="86" y="100" font-size="8">⭐</text>`;
+  } else {
+    const colorMap={gold:'#F5C842',pink:'#FF3D7F',white:'#FFFFFF',black:'#111111',neon:'#00CFFF',vintage:'#c8a96e',glitter:'#B39DDB'};
+    const c=colorMap[id]||'#fff';
+    svg.innerHTML=`<rect x="3" y="3" width="94" height="94" fill="none" stroke="${c}" stroke-width="7" rx="2"/>`;
+  }
+  overlay.appendChild(svg);
+  showToast('Frame: '+frame.label);
+}
+
+// ═══════════ STICKERS ═══════════
+let stickerCtx;
+function initStickerCanvas() {
+  const canvas=document.getElementById('sticker-canvas-el');
+  const wrap=document.getElementById('camera-wrap');
+  canvas.width=wrap.offsetWidth; canvas.height=wrap.offsetHeight;
+  stickerCtx=canvas.getContext('2d');
+  canvas.style.pointerEvents='auto';
+  canvas.addEventListener('touchstart',onStickerTouchStart,{passive:false});
+  canvas.addEventListener('touchmove',onStickerTouchMove,{passive:false});
+  canvas.addEventListener('touchend',()=>{state.dragSticker=null;});
+  canvas.addEventListener('mousedown',e=>{const r=e.target.getBoundingClientRect();state.dragSticker=getStickerAt(e.clientX-r.left,e.clientY-r.top);});
+  canvas.addEventListener('mousemove',e=>{if(state.dragSticker===null)return;const r=e.target.getBoundingClientRect();state.stickers[state.dragSticker].x=e.clientX-r.left;state.stickers[state.dragSticker].y=e.clientY-r.top;drawStickers();});
+  canvas.addEventListener('mouseup',()=>{state.dragSticker=null;});
+  drawStickers();
+}
+function addSticker(emoji) {
+  const canvas=document.getElementById('sticker-canvas-el');
+  state.stickers.push({emoji,x:canvas.width*(.3+Math.random()*.4),y:canvas.height*(.3+Math.random()*.4),size:60,rot:(Math.random()-.5)*30});
+  drawStickers(); showToast(emoji+' Added!');
+}
+function clearStickers(){state.stickers=[];drawStickers();showToast('Stickers cleared');}
+function drawStickers() {
+  const canvas=document.getElementById('sticker-canvas-el');
+  if(!stickerCtx)return;
+  stickerCtx.clearRect(0,0,canvas.width,canvas.height);
+  state.stickers.forEach(s=>{
+    stickerCtx.save(); stickerCtx.translate(s.x,s.y); stickerCtx.rotate(s.rot*Math.PI/180);
+    stickerCtx.font=`${s.size}px serif`; stickerCtx.textAlign='center'; stickerCtx.textBaseline='middle';
+    stickerCtx.fillText(s.emoji,0,0); stickerCtx.restore();
+  });
+  if(state.textOverlay) {
+    stickerCtx.save();
+    stickerCtx.font=`bold 38px 'Playfair Display', serif`;
+    stickerCtx.textAlign='center'; stickerCtx.textBaseline='bottom';
+    stickerCtx.shadowColor='rgba(0,0,0,0.7)'; stickerCtx.shadowBlur=10;
+    stickerCtx.fillStyle=state.textColor;
+    stickerCtx.fillText(state.textOverlay,canvas.width/2,canvas.height-70);
+    stickerCtx.restore();
+  }
+}
+function getStickerAt(x,y){for(let i=state.stickers.length-1;i>=0;i--){if(Math.hypot(x-state.stickers[i].x,y-state.stickers[i].y)<state.stickers[i].size*.6)return i;}return null;}
+function onStickerTouchStart(e){e.preventDefault();const t=e.touches[0];const r=e.target.getBoundingClientRect();state.dragSticker=getStickerAt(t.clientX-r.left,t.clientY-r.top);}
+function onStickerTouchMove(e){e.preventDefault();if(state.dragSticker===null)return;const t=e.touches[0];const r=e.target.getBoundingClientRect();state.stickers[state.dragSticker].x=t.clientX-r.left;state.stickers[state.dragSticker].y=t.clientY-r.top;drawStickers();}
+
+// ═══════════ TEXT MODAL ═══════════
+function toggleTextOverlay(){
+  document.getElementById('text-modal').classList.add('open');
+  document.getElementById('text-modal-input').value=state.textOverlay;
+  setTimeout(()=>document.getElementById('text-modal-input').focus(),300);
+}
+function closeTextModal(){document.getElementById('text-modal').classList.remove('open');document.getElementById('text-modal-input').blur();}
+function applyTextOverlay(){
+  state.textOverlay=document.getElementById('text-modal-input').value.trim();
+  document.getElementById('text-btn').classList.toggle('active',!!state.textOverlay);
+  drawStickers(); closeTextModal();
+  if(state.textOverlay)showToast('✏️ Text added!');
+}
+function clearTextOverlay(){
+  state.textOverlay=''; document.getElementById('text-modal-input').value='';
+  document.getElementById('text-btn').classList.remove('active');
+  drawStickers(); closeTextModal(); showToast('Text cleared');
+}
+function setTextColor(el){
+  state.textColor=el.dataset.color;
+  document.querySelectorAll('.color-swatch').forEach(s=>s.classList.remove('selected'));
+  el.classList.add('selected'); if(state.textOverlay)drawStickers();
+}
+document.getElementById('text-modal').addEventListener('click',function(e){if(e.target===this)closeTextModal();});
+document.getElementById('text-modal-input').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();applyTextOverlay();}if(e.key==='Escape')closeTextModal();});
+
+// ═══════════ CAPTURE ═══════════
+async function handleShutter() {
+  if(state.isCapturing)return;
+  closeAllDrawers();
+  if(state.mode==='strip'){await startStripCapture();return;}
+  if(state.mode==='burst'){await burstCapture();return;}
+  if(state.mode==='gif'){await boomerangCapture();return;}
+  await countdownAndCapture();
+}
+async function countdownAndCapture(){
+  state.isCapturing=true;
+  if(state.timerSeconds>0)await runCountdown(state.timerSeconds);
+  if(state.torchOn)await flashScreen();
+  const shot=captureFrame();
+  await finalizeSingle(shot);
+  state.isCapturing=false;
+}
+async function startStripCapture(){
+  const total=state.stripTarget; state.stripShots=[]; state.isCapturing=true;
+  const prog=document.getElementById('strip-progress');
+  prog.style.display='flex'; prog.innerHTML='';
+  for(let i=0;i<total;i++){const dot=document.createElement('div');dot.className='strip-dot'+(i===0?' active':'');prog.appendChild(dot);}
+  for(let i=0;i<total;i++){
+    const dots=prog.querySelectorAll('.strip-dot');
+    dots.forEach((d,j)=>{d.className='strip-dot'+(j<i?' taken':j===i?' active':'');});
+    if(state.timerSeconds>0)await runCountdown(state.timerSeconds);
+    if(state.torchOn)await flashScreen();
+    state.stripShots.push(captureFrame());
+  }
+  prog.style.display='none';
+  await finalizeAndShow(buildStrip(state.stripShots,state.stripLayout));
+  state.isCapturing=false;
+}
+async function burstCapture(){
+  state.isCapturing=true; const shots=[];
+  for(let i=0;i<4;i++){if(state.torchOn)await flashScreen();shots.push(captureFrame());await delay(300);}
+  await finalizeAndShow(buildStrip(shots,{cols:2,rows:2})); state.isCapturing=false;
+}
+async function boomerangCapture(){
+  state.isCapturing=true; showToast('📸 Capturing…'); const shots=[];
+  for(let i=0;i<6;i++){shots.push(captureFrame());await delay(120);}
+  await finalizeAndShow(buildStrip(shots,{cols:2,rows:3})); state.isCapturing=false;
+}
+function captureFrame(){
+  const video=document.getElementById('video');
+  const wrap=document.getElementById('camera-wrap');
+  const tc=document.createElement('canvas');
+  tc.width=video.videoWidth||wrap.offsetWidth; tc.height=video.videoHeight||wrap.offsetHeight;
+  const ctx=tc.getContext('2d');
+  const f=FILTERS.find(x=>x.id===state.currentFilter);
+  if(f&&f.css)ctx.filter=f.css;
+  ctx.save();
+  if(state.facingMode==='user'){ctx.translate(tc.width,0);ctx.scale(-1,1);}
+  ctx.drawImage(video,0,0,tc.width,tc.height);
+  ctx.restore(); ctx.filter='none';
+  return tc;
+}
+function buildStrip(shots,layout){
+  const{cols,rows}=layout;
+  const sw=shots[0]?.width||1080; const sh=shots[0]?.height||720;
+  const pad=20; const labelH=state.brand.showOnStrip?70:0;
+  const tw=cols*sw+(cols+1)*pad; const th=rows*sh+(rows+1)*pad+labelH;
+  const c=document.createElement('canvas'); c.width=tw; c.height=th;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#fff'; ctx.fillRect(0,0,tw,th);
+  shots.forEach((shot,i)=>{
+    if(i>=cols*rows)return;
+    const col=i%cols; const row=Math.floor(i/cols);
+    ctx.drawImage(shot,pad+col*(sw+pad),pad+row*(sh+pad),sw,sh);
+  });
+  if(state.brand.showOnStrip&&labelH>0){
+    ctx.fillStyle='#fff'; ctx.fillRect(0,th-labelH,tw,labelH);
+    ctx.fillStyle=state.brand.color||'#FF3D7F';
+    ctx.font=`italic bold ${Math.round(labelH*.38)}px 'Playfair Display', serif`;
+    ctx.textAlign='center'; ctx.fillText(state.brand.name||'Flash & Flair',tw/2,th-labelH*.52);
+    ctx.fillStyle='#999'; ctx.font=`${Math.round(labelH*.22)}px sans-serif`;
+    ctx.fillText(new Date().toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}),tw/2,th-labelH*.18);
+  }
+  return c;
+}
+async function finalizeSingle(shot){
+  const canvas=document.getElementById('final-canvas');
+  canvas.width=shot.width; canvas.height=shot.height;
+  const ctx=canvas.getContext('2d');
+  ctx.drawImage(shot,0,0);
+  compositeStickers(ctx,shot.width,shot.height);
+  compositeFrame(ctx,shot.width,shot.height);
+  saveToGallery(canvas.toDataURL('image/jpeg',.92));
+  showScreen('review');
+}
+async function finalizeAndShow(stripCanvas){
+  const canvas=document.getElementById('final-canvas');
+  canvas.width=stripCanvas.width; canvas.height=stripCanvas.height;
+  const ctx=canvas.getContext('2d');
+  ctx.drawImage(stripCanvas,0,0);
+  compositeStickers(ctx,canvas.width,canvas.height);
+  compositeFrame(ctx,canvas.width,canvas.height);
+  saveToGallery(canvas.toDataURL('image/jpeg',.92));
+  showScreen('review');
+}
+function compositeStickers(ctx,w,h){
+  const sc=document.getElementById('sticker-canvas-el');
+  if(!sc||(!state.stickers.length&&!state.textOverlay))return;
+  ctx.save(); ctx.scale(w/sc.width,h/sc.height); ctx.drawImage(sc,0,0); ctx.restore();
+}
+function compositeFrame(ctx,w,h){
+  if(state.currentFrame==='none')return;
+  const frame=FRAMES.find(f=>f.id===state.currentFrame); if(!frame)return;
+  const id=state.currentFrame;
+  const colorMap={gold:'#F5C842',pink:'#FF3D7F',white:'#FFFFFF',black:'#111111',neon:'#00CFFF',vintage:'#c8a96e',glitter:'#B39DDB'};
+  if(id==='polaroid'){
+    const bw=Math.round(w*.04); const bb=Math.round(h*.12);
+    ctx.strokeStyle='#fff'; ctx.lineWidth=bw*2; ctx.strokeRect(0,0,w,h);
+    ctx.fillStyle='rgba(255,255,255,.97)'; ctx.fillRect(0,h-bb,w,bb);
+    ctx.fillStyle='#666'; ctx.font=`italic bold ${Math.round(bb*.38)}px serif`;
+    ctx.textAlign='center'; ctx.fillText(state.brand.name||'Flash & Flair',w/2,h-bb*.18);
+  } else if(id==='rainbow'){
+    const g=ctx.createLinearGradient(0,0,w,h);
+    g.addColorStop(0,'#FF3D7F');g.addColorStop(.33,'#F5C842');g.addColorStop(.66,'#3DFFB2');g.addColorStop(1,'#00CFFF');
+    ctx.strokeStyle=g; ctx.lineWidth=Math.round(w*.025); ctx.strokeRect(ctx.lineWidth/2,ctx.lineWidth/2,w-ctx.lineWidth,h-ctx.lineWidth);
+  } else if(id==='heart'){
+    ctx.strokeStyle='#FF3D7F'; ctx.lineWidth=Math.round(w*.025); ctx.strokeRect(ctx.lineWidth/2,ctx.lineWidth/2,w-ctx.lineWidth,h-ctx.lineWidth);
+  } else if(id==='stars'){
+    ctx.strokeStyle='#F5C842'; ctx.lineWidth=Math.round(w*.02); ctx.setLineDash([15,8]);
+    ctx.strokeRect(ctx.lineWidth,ctx.lineWidth,w-ctx.lineWidth*2,h-ctx.lineWidth*2); ctx.setLineDash([]);
+  } else if(colorMap[id]){
+    const lw=Math.round(w*.025);
+    ctx.strokeStyle=colorMap[id]; ctx.lineWidth=lw;
+    ctx.strokeRect(lw/2,lw/2,w-lw,h-lw);
+  }
+}
+
+// ═══════════ COUNTDOWN / FLASH ═══════════
+function runCountdown(seconds){
+  return new Promise(resolve=>{
+    let n=seconds; const el=document.getElementById('countdown');
+    const tick=()=>{
+      if(n<=0){el.textContent='';el.classList.remove('show');resolve();return;}
+      el.textContent=n; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); n--;
+      setTimeout(tick,1000);
+    };
+    tick();
+  });
+}
+async function flashScreen(){
+  const o=document.getElementById('flash-overlay');
+  o.style.opacity='1'; await delay(80); o.style.opacity='0'; await delay(150);
+}
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+
+// ═══════════ SHARE / QR ═══════════
+function openShareModal(){document.getElementById('share-modal').classList.add('open');document.getElementById('email-form').style.display='none';}
+function closeShareModal(){document.getElementById('share-modal').classList.remove('open');}
+
+async function doNativeShare(){
+  const canvas=document.getElementById('final-canvas');
+  canvas.toBlob(async blob=>{
+    const file=new File([blob],'flashflair.jpg',{type:'image/jpeg'});
+    try{
+      if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+        await navigator.share({files:[file],title:'✨ Flash & Flair',text:state.brand.name||'Flash & Flair'});
+        closeShareModal(); showToast('Shared! ✨'); return;
+      }
+    }catch(e){if(e.name==='AbortError')return;}
+    doDownload(); showToast('Saved to device!');
+  },'image/jpeg',.95);
+}
+
+function doDownload(){
+  const c=document.getElementById('final-canvas');
+  const a=document.createElement('a');
+  a.download=`flashflair-${Date.now()}.jpg`;
+  a.href=c.toDataURL('image/jpeg',.95); a.click();
+  showToast('📥 Saved!'); closeShareModal();
+}
+
+function doCopy(){
+  const c=document.getElementById('final-canvas');
+  c.toBlob(async blob=>{
+    try{
+      await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
+      showToast('📋 Copied to clipboard!');
+    }catch(e){doDownload();}
+    closeShar
